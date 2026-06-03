@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>Pescaria Relax</title>
+<style>
+  :root{
+    --bg-sky: linear-gradient(180deg,#7ec8ff 0%,#b6e0ff 60%,#dff4ff 100%);
+    --hud-bg: rgba(0,20,40,.65);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;background:#7ec8ff;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif;overscroll-behavior:none;touch-action:none}
+  #game{position:relative;width:100vw;height:100vh;overflow:hidden;background:var(--bg-sky);display:flex;flex-direction:column}
+  #hud{position:absolute;top:env(safe-area-inset-top,8px);left:0;right:0;display:flex;gap:8px;justify-content:center;z-index:50;padding:8px;pointer-events:none;flex-wrap:wrap}
+  .pill{pointer-events:auto;background:var(--hud-bg);color:#fff;padding:8px 12px;border-radius:999px;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(0,0,0,.25);backdrop-filter:blur(6px);font-size:14px}
+  .pill button{background:transparent;border:0;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+  #topScene{position:absolute;top:110px;left:0;right:0;height:120px;z-index:20;pointer-events:none}
+  #boat{position:absolute;left:50%;top:60px;transform:translateX(-50%);font-size:48px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
+  #fisherman{position:absolute;left:50%;top:22px;transform:translateX(-50%);font-size:32px;z-index:2}
+  .wave{position:absolute;left:-10%;right:-10%;height:24px;background:radial-gradient(50% 100% at 50% 0%, rgba(255,255,255,.9) 0%, rgba(255,255,255,.0) 70%);border-radius:50%;opacity:.6;animation:wave 4s ease-in-out infinite}
+  .wave.w2{top:20px;animation-delay:1s;opacity:.4}
+  .wave.w3{top:40px;animation-delay:2s;opacity:.3}
+  @keyframes wave{0%,100%{transform:translateX(0)}50%{transform:translateX(20px)}}
+  #water{position:absolute;top:190px;left:0;right:0;bottom:110px;background:linear-gradient(180deg,#5ab9ea 0%,#2a7fbf 30%,#0a3d62 100%);overflow:hidden}
+  #water::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 2px,transparent 2px 40px);mix-blend-mode:overlay;pointer-events:none}
+  .depth-mark{position:absolute;left:8px;color:rgba(255,255,255,.5);font-size:11px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+  #line{position:absolute;left:50%;top:160px;width:2px;background:linear-gradient(180deg,#ddd,#999);transform:translateX(-50%);z-index:30;box-shadow:0 0 2px rgba(0,0,0,.3)}
+  #hook{position:absolute;left:50%;top:160px;transform:translateX(-50%);font-size:24px;z-index:35;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));}
+  .fish{position:absolute;font-size:28px;user-select:none;will-change:transform;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+  .fish.caught{filter:drop-shadow(0 0 8px #fffa)}
+  .fish.jelly{animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+  .bubble{position:absolute;font-size:14px;opacity:.7;animation:rise 4s linear infinite}
+  @keyframes rise{0%{transform:translateY(0);opacity:.7}100%{transform:translateY(-200px);opacity:0}}
+  #controls{position:absolute;bottom:env(safe-area-inset-bottom,10px);left:0;right:0;display:flex;justify-content:space-between;gap:12px;padding:12px 16px;z-index:50}
+  .ctl{flex:1;max-width:220px;background:linear-gradient(180deg,#ffd166,#ffb703);border:none;border-radius:18px;padding:16px 12px;font-size:20px;font-weight:900;color:#1d3557;box-shadow:0 8px 20px rgba(0,0,0,.25), inset 0 -4px 0 rgba(0,0,0,.15);cursor:pointer;touch-action:manipulation}
+  .ctl:active{transform:translateY(2px)}
+  .ctl:disabled{opacity:.5;filter:grayscale(.3)}
+  #reelBtn{background:linear-gradient(180deg,#8ecae6,#219ebc);color:#023047}
+  .overlay{position:absolute;inset:0;background:rgba(0,10,30,.78);backdrop-filter:blur(8px);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+  .card{background:#fff;border-radius:24px;max-width:480px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4);padding:24px}
+  .card h1{margin:0 0 8px;font-size:32px;color:#023047}
+  .card p{margin:0 0 16px;color:#335}
+  .btn-primary{width:100%;background:linear-gradient(180deg,#06d6a0,#118ab2);color:#fff;border:none;border-radius:14px;padding:16px;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  .shop-item{background:#f1f7fe;border:2px solid #dbeafe;border-radius:16px;padding:12px;text-align:center}
+  .shop-item.owned{border-color:#06d6a0;background:#e6fff8}
+  .shop-item button{margin-top:8px;width:100%;padding:8px;border:none;border-radius:10px;background:#ffb703;font-weight:800;cursor:pointer}
+  .aquarium{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:10px;margin-top:12px}
+  .aq-slot{background:#f0f9ff;border-radius:12px;padding:10px;text-align:center;border:2px dashed #bde0fe}
+  .toast{position:absolute;top:90px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;z-index:60;opacity:0;transition:opacity .3s}
+  .toast.show{opacity:1}
+  .hint{position:absolute;bottom:130px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;padding:6px 12px;border-radius:999px;font-size:13px;z-index:40}
+  .hidden{display:none !important}
+  .sparkle{position:absolute;font-size:20px;pointer-events:none;animation:pop 600ms ease-out forwards}
+  @keyframes pop{0%{transform:translate(-50%,-50%) scale(.5);opacity:1}100%{transform:translate(-50%,-80px) scale(1.2);opacity:0}}
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="hud">
+    <div class="pill">🪙 <span id="coins">0</span></div>
+    <div class="pill">🎣 <span id="depth">0</span>m</div>
+    <div class="pill">❤️ <span id="lives">3</span></div>
+    <div class="pill"><button id="shopBtn">🛒 Loja</button></div>
+    <div class="pill"><button id="aqBtn">🐠 Aquário</button></div>
+  </div>
+  <div id="topScene">
+    <div class="wave"></div><div class="wave w2"></div><div class="wave w3"></div>
+    <div id="boat">🚤</div>
+    <div id="fisherman">🧍‍♂️</div>
+  </div>
+  <div id="water">
+    <div class="depth-mark" style="top:10px">0m</div>
+    <div class="depth-mark" style="top:33%">30m</div>
+    <div class="depth-mark" style="top:66%">60m</div>
+    <div id="line"></div>
+    <div id="hook">🪝</div>
+  </div>
+  <div class="hint hidden" id="hint"></div>
+  <div id="controls">
+    <button class="ctl" id="castBtn">Lançar</button>
+    <button class="ctl" id="reelBtn" disabled>Recolher</button>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <div class="overlay" id="startScreen">
+    <div class="card">
+      <h1>Pescaria Relax 🎣</h1>
+      <p>Barco fixo no topo com pescador 🧍‍♂️. Lance a linha, pegue peixes 🐟🐠🦈 em camadas e complete o aquário!</p>
+      <p><strong>Como jogar:</strong><br>• Lançar desce a linha<br>• Recolher sobe e fisga<br>• Evite 🪼<br>• Compre varas na Loja</p>
+      <button class="btn-primary" id="playBtn">Jogar</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="shopScreen">
+    <div class="card">
+      <h1>Loja 🛒</h1>
+      <p>Moedas: <b id="shopCoins">0</b> 🪙</p>
+      <div class="grid" id="shopGrid"></div>
+      <button class="btn-primary" style="margin-top:16px;background:#64748b" id="closeShop">Fechar</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="aqScreen">
+    <div class="card">
+      <h1>Aquário 🐠</h1>
+      <p>Total: <b id="aqTotal">0</b> peixes</p>
+      <div class="aquarium" id="aqGrid"></div>
+      <button class="btn-primary" style="margin-top:16px;background:#64748b" id="closeAq">Fechar</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="gameOverScreen">
+    <div class="card" style="text-align:center">
+      <h1>Fim de Jogo</h1>
+      <p style="font-size:48px">😵‍💫</p>
+      <p>Moedas da rodada: <b id="goCoins">0</b> 🪙</p>
+      <button class="btn-primary" id="restartBtn">Jogar Novamente</button>
+    </div>
+  </div>
+</div>
+<script>
+(()=>{const $=s=>document.querySelector(s);const water=$('#water'),line=$('#line'),hook=$('#hook'),castBtn=$('#castBtn'),reelBtn=$('#reelBtn'),coinsEl=$('#coins'),depthEl=$('#depth'),livesEl=$('#lives'),hintEl=$('#hint'),toastEl=$('#toast');const startScreen=$('#startScreen'),shopScreen=$('#shopScreen'),aqScreen=$('#aqScreen'),gameOverScreen=$('#gameOverScreen');const waterRect=()=>water.getBoundingClientRect();const boatY=160;let state='idle',hookY=boatY,hookX=0,velocity=0,depth=0,hookedFish=[],fish=[],lastTime=performance.now(),lives=3,coins=0,totalCaught=0,collection={},runCoins=0;const rods=[{id:0,name:'Bambu',price:0,maxDepth:220,speed:2.2,reel:3.5,cap:1},{id:1,name:'Fibra',price:150,maxDepth:320,speed:2.8,reel:4.2,cap:2},{id:2,name:'Carbono',price:400,maxDepth:450,speed:3.5,reel:5,cap:3},{id:3,name:'Titan',price:900,maxDepth:600,speed:4.5,reel:6,cap:4},{id:4,name:'Lendária',price:2000,maxDepth:750,speed:5.5,reel:7,cap:5}];let rodIndex=0;const fishTypes=[{emoji:'🐟',name:'Sardinha',value:10,depth:[0,250],speed:1,hazard:false},{emoji:'🐠',name:'Palhaço',value:20,depth:[80,350],speed:1.4},{emoji:'🐡',name:'Baiacu',value:35,depth:[150,450],speed:1},{emoji:'🦈',name:'Tubarão',value:80,depth:[300,700],speed:2.2},{emoji:'🐙',name:'Polvo',value:50,depth:[200,550],speed:0.8},{emoji:'🦑',name:'Lula',value:45,depth:[250,600],speed:1.8},{emoji:'🐳',name:'Baleia',value:150,depth:[400,750],speed:0.6},{emoji:'🪼',name:'Água-viva',value:-1,depth:[0,500],speed:0.9,hazard:true}];
+function load(){try{const s=JSON.parse(localStorage.getItem('pescaria_v2')||'{}');coins=s.coins??100;lives=s.lives??3;rodIndex=s.rodIndex??0;collection=s.collection??{};totalCaught=s.totalCaught??0;}catch{}updateHUD();}
+function save(){localStorage.setItem('pescaria_v2',JSON.stringify({coins,lives,rodIndex,collection,totalCaught}));}
+function updateHUD(){coinsEl.textContent=coins;depthEl.textContent=Math.round(depth);livesEl.textContent=lives;$('#shopCoins').textContent=coins;}
+function showToast(m){toastEl.textContent=m;toastEl.classList.add('show');setTimeout(()=>toastEl.classList.remove('show'),1500);}
+function showHint(m){hintEl.textContent=m;hintEl.classList.remove('hidden');setTimeout(()=>hintEl.classList.add('hidden'),2000);}
+function spawnFish(){const target=14;while(fish.length<target){const ft=fishTypes[Math.floor(Math.random()*fishTypes.length)];const y=ft.depth[0]+Math.random()*(ft.depth[1]-ft.depth[0]);const dir=Math.random()<.5?-1:1;const x=dir>0?-60:waterRect().width+60;const el=document.createElement('div');el.className='fish'+(ft.hazard?' jelly':'');el.textContent=ft.emoji;el.style.top=y+'px';el.style.left=x+'px';water.appendChild(el);fish.push({el,x,y,dir,speed:ft.speed*(0.7+Math.random()*0.6),type:ft,hooked:false,wobble:Math.random()*6.28});}}
+function spawnBubbles(){if(Math.random()<0.08){const b=document.createElement('div');b.className='bubble';b.textContent='🫧';b.style.left=(20+Math.random()*(waterRect().width-40))+'px';b.style.top=(waterRect().height-20)+'px';water.appendChild(b);setTimeout(()=>b.remove(),4000);}}
+function updateFish(dt){const w=waterRect().width;for(let i=fish.length-1;i>=0;i--){const f=fish[i];if(f.hooked)continue;f.wobble+=dt*0.005;f.x+=f.dir*f.speed*dt*0.06;f.y+=Math.sin(f.wobble)*0.12;if(f.dir>0&&f.x>w+80)f.x=-80;if(f.dir<0&&f.x<-80)f.x=w+80;f.el.style.transform=`translate(${f.x}px,${f.y}px) scaleX(${f.dir>0?1:-1})`;if(f.y>rods[rodIndex].maxDepth+120){f.el.remove();fish.splice(i,1);}}}
+function checkHook(){const hr=hook.getBoundingClientRect();const hx=hr.left+hr.width/2,hy=hr.top+hr.height/2;for(const f of fish){if(f.hooked)continue;const fr=f.el.getBoundingClientRect();const fx=fr.left+fr.width/2,fy=fr.top+fr.height/2;if(Math.hypot(hx-fx,hy-fy)<34){if(f.type.hazard){lives--;updateHUD();showToast('Água-viva! -1 ❤️');f.el.remove();fish.splice(fish.indexOf(f),1);sparkle(hx,hy,'💥');if(lives<=0)gameOver();continue;}if(hookedFish.length>=rods[rodIndex].cap){showHint('Capacidade cheia!');continue;}f.hooked=true;hookedFish.push(f);f.el.classList.add('caught');showToast(`Pegou ${f.type.name}!`);f.offsetY=fy-hy;}}}
+function updateHooked(){const hr=hook.getBoundingClientRect();const hx=hr.left+hr.width/2,hy=hr.top+hr.height/2;for(const f of hookedFish){const fr=f.el.getBoundingClientRect();const fx=fr.left+fr.width/2,fy=fr.top+fr.height/2;const tx=hx-fx,ty=(hy+(f.offsetY||0))-fy;f.x+=tx*0.2;f.y+=ty*0.2;f.el.style.transform=`translate(${f.x}px,${f.y}px) scale(1.1)`;}}
+function sparkle(x,y,e='✨'){const s=document.createElement('div');s.className='sparkle';s.textContent=e;s.style.left=x+'px';s.style.top=y+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),600);}
+function setLine(){const top=boatY;const h=Math.max(0,hookY-top);line.style.top=top+'px';line.style.height=h+'px';hook.style.top=hookY+'px';depth=hookY-boatY;depthEl.textContent=Math.round(depth);}
+function loop(t){const dt=Math.min(32,t-lastTime);lastTime=t;const rod=rods[rodIndex];if(state==='casting'){velocity+=0.08;hookY+=rod.speed+velocity*0.5;if(hookY>=boatY+rod.maxDepth)hookY=boatY+rod.maxDepth;}else if(state==='reeling'){hookY-=rod.reel;if(hookY<=boatY+10){hookY=boatY;state='idle';collect();castBtn.disabled=false;reelBtn.disabled=true;}}hookX=Math.sin(t*0.002)*8;hook.style.transform=`translate(calc(-50% + ${hookX}px),0)`;setLine();updateFish(dt);updateHooked();if(state!=='idle')checkHook();spawnBubbles();requestAnimationFrame(loop);}
+function collect(){if(!hookedFish.length){showToast('Nada pescado...');return;}let earned=0;for(const f of hookedFish){earned+=f.type.value;collection[f.type.emoji]=(collection[f.type.emoji]||0)+1;totalCaught++;f.el.remove();fish.splice(fish.indexOf(f),1);}coins+=earned;runCoins+=earned;hookedFish=[];updateHUD();save();sparkle(innerWidth/2,120,'🪙');showToast(`+${earned} moedas!`);}
+function gameOver(){state='idle';hookY=boatY;setLine();$('#goCoins').textContent=runCoins;gameOverScreen.classList.remove('hidden');}
+castBtn.onclick=()=>{if(state!=='idle')return;state='casting';velocity=0;castBtn.disabled=true;reelBtn.disabled=false;showHint('Toque Recolher para fisgar!');};
+reelBtn.onclick=()=>{if(state==='casting'||state==='reeling'){state='reeling';reelBtn.disabled=true;}};
+$('#playBtn').onclick=()=>{startScreen.classList.add('hidden');lives=3;runCoins=0;updateHUD();showToast('Boa pescaria!');};
+$('#shopBtn').onclick=openShop;$('#closeShop').onclick=()=>shopScreen.classList.add('hidden');$('#aqBtn').onclick=openAq;$('#closeAq').onclick=()=>aqScreen.classList.add('hidden');$('#restartBtn').onclick=()=>{gameOverScreen.classList.add('hidden');lives=3;updateHUD();};
+function openShop(){shopScreen.classList.remove('hidden');$('#shopCoins').textContent=coins;const g=$('#shopGrid');g.innerHTML='';rods.forEach((r,i)=>{const owned=i<=rodIndex;const div=document.createElement('div');div.className='shop-item'+(owned?' owned':'');div.innerHTML=`<div style="font-size:32px">${i===rodIndex?'🎣':'🪵'}</div><div style="font-weight:800">${r.name}</div><div style="font-size:11px;opacity:.8">Prof ${r.maxDepth}m • Cap ${r.cap}</div><button ${owned?'disabled':''}>${owned?(i===rodIndex?'Equipado':'Comprado'):`${r.price} 🪙`}</button>`;const b=div.querySelector('button');b.onclick=()=>{if(coins>=r.price){coins-=r.price;rodIndex=i;save();updateHUD();openShop();showToast(`${r.name} equipada!`);}};g.appendChild(div);});}
+function openAq(){aqScreen.classList.remove('hidden');const g=$('#aqGrid');g.innerHTML='';let total=0;fishTypes.filter(t=>!t.hazard).forEach(t=>{const cnt=collection[t.emoji]||0;total+=cnt;const d=document.createElement('div');d.className='aq-slot';d.innerHTML=`<div style="font-size:28px">${cnt>0?t.emoji:'❓'}</div><div style="font-size:12px;font-weight:700">${cnt>0?cnt+'x':'???'}</div><div style="font-size:10px">${t.name}</div>`;g.appendChild(d);});$('#aqTotal').textContent=total;}
+load();spawnFish();setInterval(spawnFish,2000);setLine();requestAnimationFrame(loop);document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+})();
+</script>
+</body>
+</html>
